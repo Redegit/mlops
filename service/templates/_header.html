@@ -1,9 +1,10 @@
 <header class="site-header">
-    <div class="header-inner">
-        <a class="site-brand" href="/">Оценка квартиры</a>
+    <div class="header-inner ui-container">
+        <a class="site-brand" href="{{ url_for('pages.index') }}">Оценка квартиры</a>
         <nav class="site-nav" aria-label="Основная навигация">
-            <a href="/" {% if request.endpoint == 'index' %}aria-current="page"{% endif %}>Прогноз</a>
-            <a href="/monitoring" {% if request.endpoint == 'monitoring' %}aria-current="page"{% endif %}>Мониторинг</a>
+            <a href="{{ url_for('pages.index') }}" {% if request.endpoint == 'pages.index' %}aria-current="page"{% endif %}>Прогноз</a>
+            <a href="{{ url_for('monitoring.dashboard') }}" {% if request.endpoint == 'monitoring.dashboard' %}aria-current="page"{% endif %}>Мониторинг</a>
+            <button type="button" id="logout">Выйти</button>
         </nav>
     </div>
 </header>

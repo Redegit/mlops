@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Вход в приложение</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='ui.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='header.css') }}">
+    <script src="{{ url_for('static', filename='auth.js') }}"></script>
+    <style>
+        body { margin: 0; font-family: Arial, sans-serif; color: #172b4d; background: #f8fafc; }
+        main { box-sizing: border-box; max-width: 420px; margin: 12vh auto 0; padding: 0 24px; }
+        form { display: grid; gap: 12px; }
+        input, button { box-sizing: border-box; width: 100%; padding: 12px; border-radius: 6px; font: inherit; }
+        input { border: 1px solid #94a3b8; }
+        button { border: 0; background: #075bd3; color: white; cursor: pointer; }
+        button:disabled { opacity: 0.6; cursor: wait; }
+        #login-message { color: #a11; min-height: 1.2em; }
+    </style>
+</head>
+<body>
+    <main>
+        <h1>Вход в приложение</h1>
+        <form id="login-form" method="post">
+            <label for="token">Токен приложения</label>
+            <input id="token" type="password" autocomplete="off" required autofocus>
+            <button type="submit">Войти</button>
+            <p id="login-message" role="status"></p>
+        </form>
+    </main>
+    <script>
+        const form = document.getElementById('login-form');
+        const message = document.getElementById('login-message');
+        const submit = form.querySelector('button');
+
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const token = document.getElementById('token').value.trim();
+            if (!token) {
+                message.textContent = 'Введите токен.';
+                return;
+            }
+            submit.disabled = true;
+            message.textContent = '';
+            try {
+                const response = await fetchWithToken('/api/session', token);
+                if (!response.ok) {
+                    message.textContent = response.status === 401 ? 'Неверный токен.' : 'Не удалось проверить токен.';
+                    return;
+                }
+                localStorage.setItem(TOKEN_KEY, token);
+                const next = new URLSearchParams(window.location.search).get('next');
+                window.location.replace(next === '/monitoring' ? '/monitoring' : '/');
+            } catch {
+                message.textContent = 'Не удалось проверить токен.';
+            } finally {
+                submit.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,49 @@
+.monitoring-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 12px;
+}
+
+.monitoring-table {
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius);
+    overflow: auto;
+}
+
+.monitoring-table table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+}
+
+.monitoring-table :is(th, td) {
+    padding: 10px 12px;
+    text-align: left;
+    vertical-align: top;
+}
+
+.monitoring-table th {
+    background: var(--ui-background);
+    font-weight: 650;
+    white-space: nowrap;
+}
+
+.monitoring-table td {
+    border-top: 1px solid var(--ui-border);
+}
+
+.monitoring-table td small {
+    display: block;
+    margin-top: 3px;
+    color: var(--ui-muted);
+    overflow-wrap: anywhere;
+}
+
+.monitoring-table .error {
+    color: var(--ui-error);
+}
+
+.monitoring-table .success {
+    color: var(--ui-success);
+}

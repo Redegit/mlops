@@ -1,39 +1,14 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Мониторинг прогнозов</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='header.css') }}">
-    <style>
-        body { font-family: Arial, sans-serif; margin: 0; color: #222; }
-        main { max-width: 1200px; margin: 32px auto; padding: 0 24px; }
-        .controls { display: flex; flex-wrap: wrap; gap: 16px; align-items: end; }
-        label { display: flex; flex-direction: column; gap: 6px; }
-        input, select, button { font: inherit; padding: 8px; }
-        button { background: #007bff; color: white; border: 0; border-radius: 4px; cursor: pointer; }
-        button:disabled { opacity: 0.6; cursor: wait; }
-        .table-container { overflow-x: auto; }
-        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-        th, td { padding: 12px; border-bottom: 1px solid #ddd; text-align: left; vertical-align: top; }
-        th { background: #f5f5f5; white-space: nowrap; }
-        td small { display: block; color: #666; overflow-wrap: anywhere; margin-top: 5px; }
-        .error { color: #a11; }
-        .success { color: #176b38; }
-        .hint { color: #666; font-size: 14px; }
-    </style>
-</head>
-<body>
-{% include '_header.html' %}
-<main>
-    <h1>Мониторинг прогнозов</h1>
-    <p>Последние вызовы моделей из истории MLflow.</p>
-    <form id="historyForm" class="controls">
-        <label>Токен приложения
-            <input id="token" type="password" autocomplete="off" required>
-        </label>
-        <label>Последних записей
-            <select id="limit">
+{% extends 'app_base.html' %}
+{% block title %}Мониторинг прогнозов{% endblock %}
+{% block head %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='monitoring.css') }}">
+{% endblock %}
+{% block content %}
+<section class="ui-panel" aria-labelledby="monitoring-heading">
+    <h1 class="ui-heading" id="monitoring-heading">Мониторинг прогнозов</h1>
+    <form id="historyForm" class="monitoring-controls">
+        <label class="ui-label">Последних записей
+            <select id="limit" class="ui-field">
                 <option>10</option>
                 <option>25</option>
                 <option selected>50</option>
@@ -41,11 +16,11 @@
                 <option>200</option>
             </select>
         </label>
-        <button id="refresh" type="submit">Обновить</button>
+        <button id="refresh" class="ui-button" type="submit">Обновить</button>
     </form>
-    <p class="hint">Время включает подготовку признаков и предсказание. Новая запись может появиться с небольшой задержкой.</p>
-    <p id="message" role="status">Введите токен и нажмите «Обновить».</p>
-    <div class="table-container">
+    <p class="ui-note">Время включает подготовку признаков и предсказание. Новая запись может появиться с небольшой задержкой.</p>
+    <p id="message" class="ui-note" role="status">Нажмите «Обновить», чтобы загрузить историю.</p>
+    <div class="monitoring-table ui-focus" role="region" aria-label="История прогнозов" tabindex="0">
         <table>
             <thead><tr>
                 <th>Время запроса</th><th>Модель</th><th>Квартира</th>
@@ -54,7 +29,9 @@
             <tbody id="records"></tbody>
         </table>
     </div>
-</main>
+</section>
+{% endblock %}
+{% block scripts %}
 <script>
     const form = document.getElementById('historyForm');
     const records = document.getElementById('records');
@@ -100,11 +77,9 @@
         refresh.disabled = true;
         message.textContent = 'Загрузка…';
         try {
-            const response = await fetch(`/api/predictions?limit=${document.getElementById('limit').value}`, {
-                headers: {Authorization: `Bearer ${document.getElementById('token').value}`}
-            });
+            const response = await apiFetch(`/api/predictions?limit=${document.getElementById('limit').value}`);
             if (!response.ok) {
-                throw new Error(response.status === 401 ? 'Неверный токен приложения.' : 'Не удалось прочитать историю MLflow.');
+                throw new Error('Не удалось прочитать историю MLflow.');
             }
             const data = await response.json();
             records.replaceChildren();
@@ -117,5 +92,4 @@
         }
     });
 </script>
-</body>
-</html>
+{% endblock %}
