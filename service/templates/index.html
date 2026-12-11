@@ -2,6 +2,7 @@
 {% block title %}Оценка квартиры{% endblock %}
 {% block head %}
     <link rel="stylesheet" href="{{ url_for('static', filename='workspace.css') }}">
+    <script src="{{ url_for('static', filename='vendor/markdown-it/markdown-it.min.js') }}" defer></script>
     <script src="{{ url_for('static', filename='workspace.js') }}" defer></script>
 {% endblock %}
 {% block main_class %}workspace{% endblock %}
@@ -18,6 +19,10 @@
             <form id="chat-form" class="ui-field chat-composer">
                 <input name="question" type="text" placeholder="Опишите, какую квартиру ищете"
                     aria-label="Вопрос об объявлениях" autocomplete="off" required>
+                <label class="chip">
+                    <input type="checkbox" name="think">
+                    Reasoning
+                </label>
                 <button class="ui-button ui-button--icon" type="submit" aria-label="Отправить вопрос">↑</button>
             </form>
         </section>
