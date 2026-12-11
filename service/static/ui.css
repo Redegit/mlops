@@ -1,0 +1,130 @@
+:root {
+    --ui-accent: #078fd3;
+    --ui-accent-hover: color-mix(in srgb, var(--ui-accent) 85%, black);
+    --ui-accent-soft: color-mix(in srgb, var(--ui-accent) 10%, white);
+    --ui-text: #172b4d;
+    --ui-muted: #334155;
+    --ui-background: #f8fafc;
+    --ui-surface: #fff;
+    --ui-border: #dce3ec;
+    --ui-soft: #edf1f7;
+    --ui-error: #a11;
+    --ui-radius: 6px;
+    --ui-radius-panel: 10px;
+    --ui-content-width: 1200px;
+    --ui-gutter: clamp(16px, 3vw, 24px);
+    --ui-font: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.ui-panel {
+    min-width: 0;
+    padding: var(--ui-gutter);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-panel);
+    background: var(--ui-surface);
+}
+
+.ui-heading {
+    margin: 0 0 16px;
+    font-size: 1.125rem;
+    font-weight: 650;
+}
+
+.ui-stack {
+    display: grid;
+    gap: 14px;
+}
+
+.ui-label {
+    display: grid;
+    gap: 6px;
+    color: var(--ui-muted);
+    font-size: 0.875rem;
+    font-weight: 550;
+}
+
+.ui-field {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius);
+    background: var(--ui-surface);
+    color: var(--ui-text);
+    font: inherit;
+    font-size: 1rem;
+}
+
+.ui-field:focus-within {
+    border-color: var(--ui-accent);
+    outline: 2px solid var(--ui-accent-soft);
+    outline-offset: 1px;
+}
+
+.ui-button {
+    min-height: 44px;
+    padding: 8px 14px;
+    border: 0;
+    border-radius: var(--ui-radius);
+    background: var(--ui-accent);
+    color: var(--ui-surface);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.ui-button:hover:not(:disabled) {
+    background: var(--ui-accent-hover);
+}
+
+.ui-button:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+.ui-button--quiet {
+    min-height: 36px;
+    padding: 4px 8px;
+    background: transparent;
+    color: inherit;
+    font-size: 0.875rem;
+}
+
+.ui-button--quiet:hover:not(:disabled) {
+    background: var(--ui-soft);
+}
+
+.ui-button--quiet:disabled {
+    cursor: default;
+}
+
+.ui-button:focus-visible,
+.ui-focus:focus-visible {
+    outline: 2px solid var(--ui-accent);
+    outline-offset: 3px;
+}
+
+.ui-button--icon {
+    display: grid;
+    flex: none;
+    width: 36px;
+    min-height: 36px;
+    padding: 0;
+    place-items: center;
+    font-size: 1.25rem;
+    line-height: 1;
+}
+
+.ui-icon {
+    display: block;
+    width: 1.125rem;
+    height: 1.125rem;
+}
+
+.ui-icon--outline {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+}

@@ -1,7 +1,9 @@
 const TOKEN_KEY = 'appToken';
+const CHAT_HISTORY_KEY = 'chatHistory';
 
 function showLogin() {
     localStorage.removeItem(TOKEN_KEY);
+    sessionStorage.removeItem(CHAT_HISTORY_KEY);
     const target = new URL('/login', window.location.origin);
     target.searchParams.set('next', window.location.pathname);
     window.location.replace(target);
