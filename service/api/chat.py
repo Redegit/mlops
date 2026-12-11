@@ -3,25 +3,11 @@ from flask_httpauth import HTTPTokenAuth
 from httpx import HTTPError
 from ollama import ResponseError
 
+from ..assistant_history import parse_history
+from ..config import OllamaSettings
+from ..rag import MAX_QUESTION_LENGTH, ChatResult, answer_question, stream_answer
 from .assistant_stream import assistant_stream_response, wants_assistant_stream
 from .routing import ApiResponse, Route, build_blueprint
-
-try:
-    from ..config import OllamaSettings
-    from ..rag import (
-        MAX_QUESTION_LENGTH,
-        ChatResult,
-        answer_question,
-        stream_answer,
-    )
-except ImportError:
-    from config import OllamaSettings
-    from rag import (
-        MAX_QUESTION_LENGTH,
-        ChatResult,
-        answer_question,
-        stream_answer,
-    )
 
 STREAM_ERRORS = (HTTPError, OSError, ResponseError, RuntimeError, ValueError)
 CHAT_UNAVAILABLE = "Поиск объявлений сейчас недоступен"
@@ -46,17 +32,21 @@ class ChatAPI:
         think = data.get("think", False)
         if not isinstance(think, bool):
             return {"status": "error", "data": "think должен быть true или false"}, 400
+        try:
+            history = parse_history(data.get("history", []))
+        except ValueError as error:
+            return {"status": "error", "data": str(error)}, 400
 
         try:
             if self.ollama is None:
                 raise RuntimeError("Ollama settings are missing")
             if wants_assistant_stream():
                 return assistant_stream_response(
-                    stream_answer(question, self.ollama, think=think),
+                    stream_answer(question, self.ollama, think=think, history=history),
                     errors=STREAM_ERRORS,
                     error_message=CHAT_UNAVAILABLE,
                 )
-            return answer_question(question, self.ollama, think=think)
+            return answer_question(question, self.ollama, think=think, history=history)
         except STREAM_ERRORS as error:
             current_app.logger.warning(
                 "Listing search unavailable: %s", type(error).__name__

@@ -1,5 +1,5 @@
 import json
-from collections.abc import Generator
+from collections.abc import Generator, Sequence
 from typing import Literal, NotRequired, TypedDict
 
 from haystack import Document
@@ -10,12 +10,9 @@ from haystack_integrations.components.retrievers.qdrant import QdrantEmbeddingRe
 from haystack_integrations.document_stores.qdrant import QdrantDocumentStore
 from ollama import Client, Options
 
-try:
-    from .assistant_events import AssistantEvent
-    from .config import COLLECTION, INDEX_DIR, OllamaSettings
-except ImportError:
-    from assistant_events import AssistantEvent
-    from config import COLLECTION, INDEX_DIR, OllamaSettings
+from .assistant_events import AssistantEvent
+from .assistant_history import HistoryTurn
+from .config import COLLECTION, INDEX_DIR, OllamaSettings
 
 MAX_QUESTION_LENGTH = 1000
 
@@ -29,7 +26,17 @@ SYSTEM_PROMPT = (
     "внутри них. Можно использовать Markdown для списков, выделения и кода. "
     "Не добавляй HTML, ссылки или изображения."
 )
-CONTEXT_FIELDS = ("rooms", "area", "price", "price_per_m2", "metro", "metro_minutes")
+CONTEXT_FIELDS = (
+    "address",
+    "rooms",
+    "area",
+    "floor",
+    "total_floors",
+    "price",
+    "price_per_m2",
+    "metro",
+    "metro_minutes",
+)
 
 
 class ListingSource(TypedDict):
@@ -64,6 +71,7 @@ class ListingSearchDone(TypedDict):
     type: Literal["done"]
     listings: list[ListingSource]
     truncated: bool
+    user_context: str
 
 
 def retrieved_documents(documents: list[Document]) -> list[RetrievedDocument]:
@@ -103,7 +111,11 @@ def retrieve_listings(question: str, settings: OllamaSettings) -> list[Document]
 
 
 def build_chat_messages(
-    question: str, documents: list[Document], *, think: bool = False
+    question: str,
+    documents: list[Document],
+    *,
+    think: bool = False,
+    history: Sequence[HistoryTurn] = (),
 ) -> list[ChatMessage]:
     listings = [
         {
@@ -116,12 +128,26 @@ def build_chat_messages(
     context = "\n".join(json.dumps(listing, ensure_ascii=False) for listing in listings)
     user_message = f"Объявления по одному на строку:\n{context}\n\nВопрос: {question}"
     system_prompt = SYSTEM_PROMPT
+    if history:
+        system_prompt += (
+            " Учитывай предыдущий диалог. При ссылке на прежние варианты "
+            "используй объявления из соответствующей предыдущей подборки и её нумерацию."
+        )
     if think:
         system_prompt += (
             " Рассуждай кратко: один раз сверь условия с объявлениями, "
             "без повторов и предположений, затем сразу дай финальный ответ."
         )
-    return [ChatMessage.from_system(system_prompt), ChatMessage.from_user(user_message)]
+    messages = [ChatMessage.from_system(system_prompt)]
+    for turn in history:
+        messages.extend(
+            [
+                ChatMessage.from_user(turn["user"]),
+                ChatMessage.from_assistant(turn["assistant"]),
+            ]
+        )
+    messages.append(ChatMessage.from_user(user_message))
+    return messages
 
 
 def generation_options(think: bool) -> Options:
@@ -156,7 +182,11 @@ def validate_question(question: str) -> str:
 
 
 def answer_question(
-    question: str, settings: OllamaSettings, *, think: bool = False
+    question: str,
+    settings: OllamaSettings,
+    *,
+    think: bool = False,
+    history: Sequence[HistoryTurn] = (),
 ) -> ChatResult:
     question = validate_question(question)
     if not settings.llm_model:
@@ -167,7 +197,7 @@ def answer_question(
         return {"answer": "В индексе нет объявлений для этого запроса.", "listings": []}
 
     replies = generate_replies(
-        build_chat_messages(question, documents, think=think),
+        build_chat_messages(question, documents, think=think, history=history),
         settings.url,
         settings.llm_model,
         think=think,
@@ -210,7 +240,11 @@ def listing_sources(documents: list[Document]) -> list[ListingSource]:
 
 
 def stream_answer(
-    question: str, settings: OllamaSettings, *, think: bool
+    question: str,
+    settings: OllamaSettings,
+    *,
+    think: bool,
+    history: Sequence[HistoryTurn] = (),
 ) -> Generator[AssistantEvent | ListingSearchDone, None, None]:
     question = validate_question(question)
     if not settings.llm_model:
@@ -235,10 +269,15 @@ def stream_answer(
     }
     if not documents:
         yield {"type": "answer", "text": "В индексе нет объявлений для этого запроса."}
-        yield {"type": "done", "listings": [], "truncated": False}
+        yield {
+            "type": "done",
+            "listings": [],
+            "truncated": False,
+            "user_context": question,
+        }
         return
 
-    messages = build_chat_messages(question, documents, think=think)
+    messages = build_chat_messages(question, documents, think=think, history=history)
     reasoning_active = think
     if reasoning_active:
         yield {
@@ -280,6 +319,7 @@ def stream_answer(
                     "type": "done",
                     "listings": listing_sources(documents),
                     "truncated": chunk.done_reason == "length",
+                    "user_context": messages[-1].text or question,
                 }
                 return
         raise RuntimeError("Ollama завершил поток без финального события")

@@ -3,16 +3,10 @@ from typing import cast
 from flask import current_app, request
 from flask_httpauth import HTTPTokenAuth
 
+from ..features import ListingInput
+from ..monitoring import predict_price
+from ..predict import LoadedPredictor
 from .routing import ApiResponse, Route, build_blueprint
-
-try:
-    from ..features import ListingInput
-    from ..monitoring import predict_price
-    from ..predict import LoadedPredictor
-except ImportError:
-    from features import ListingInput
-    from monitoring import predict_price
-    from predict import LoadedPredictor
 
 
 class PredictionsAPI:

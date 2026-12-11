@@ -6,12 +6,8 @@ import pandas as pd
 from mlflow import MlflowClient
 from mlflow.entities import SpanType
 
-try:
-    from .features import ListingInput, make_features
-    from .predict import TRACKING_URI, LoadedPredictor
-except ImportError:
-    from features import ListingInput, make_features
-    from predict import TRACKING_URI, LoadedPredictor
+from .features import ListingInput, make_features
+from .predict import TRACKING_URI, LoadedPredictor
 
 EXPERIMENT_NAME = "domclick_predictions"
 

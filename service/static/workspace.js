@@ -42,10 +42,14 @@ async function postJson(path, payload, signal) {
 }
 
 async function streamChat(question, think, signal, onEvent) {
+    const history = chatHistory.map(turn => ({
+        user: turn.userContext ?? turn.question,
+        assistant: turn.finalAnswer ?? turn.answer,
+    }));
     const response = await apiFetch('/api/chat', {
         method: 'POST',
         headers: {'Content-Type': 'application/json', Accept: 'application/x-ndjson'},
-        body: JSON.stringify({question, think}),
+        body: JSON.stringify({question, think, history}),
         signal,
     });
     if (!response.ok) {
@@ -306,7 +310,7 @@ chatForm.addEventListener('submit', async (event) => {
     const actions = new Map();
     let partial = '';
     try {
-        const {listings, truncated} = await streamChat(question, chatThink.checked, request.signal, (event) => {
+        const {listings, truncated, user_context: userContext} = await streamChat(question, chatThink.checked, request.signal, (event) => {
             if (chatRequest !== request) return;
             const follow = chatLog.scrollHeight - chatLog.clientHeight - chatLog.scrollTop < 32;
             if (event.type === 'answer') {
@@ -337,7 +341,7 @@ chatForm.addEventListener('submit', async (event) => {
         reply.hidden = !replyText;
         fillReply(reply, replyText, listings);
         if (follow) chatLog.scrollTop = chatLog.scrollHeight;
-        chatHistory.push({question, answer: replyText, listings, actions: [...actions.values()]});
+        chatHistory.push({question, answer: replyText, userContext, finalAnswer: partial, listings, actions: [...actions.values()]});
         try {
             sessionStorage.setItem(CHAT_HISTORY_KEY, JSON.stringify(chatHistory));
         } catch {

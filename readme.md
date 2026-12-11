@@ -22,9 +22,9 @@ pip install -r requirements.txt
 
 4. Запустите сервис (модель по умолчанию берётся из `MODEL_NAME` в `.env`)
 ```sh
-python service/app.py
+python entrypoint.py
 # или с явным указанием модели из service/predict.py
-python service/app.py -m baseline_const
+python entrypoint.py -m baseline_const
 ```
 Веб приложение доступно по ссылке `http://127.0.0.1:5000`
 API endpoint доступен  по ссылке `http://127.0.0.1:5000/api/numbers`
@@ -233,7 +233,7 @@ mlflow ui --backend-store-uri sqlite:///.mlflow/mlflow.db --host 127.0.0.1 --por
 У версии модели в Registry указать ключ `Champion` и строковое значение `True`. Регистр важен. Это тег версии, не alias и не тег запуска. Если отмеченных версий нет или их несколько, сервис сообщает об ошибке выбора.
 
 ```sh
-python service/app.py -m champion -p 5002
+python entrypoint.py -m champion -p 5002
 ```
 
 Для запуска без `-m` можно задать `MODEL_NAME=champion` в .env. Модель выбирается при старте; после смены тега нужно перезапустить сервис. URI выбранной версии записывается в лог.
@@ -243,7 +243,7 @@ python service/app.py -m champion -p 5002
 Из корня репозитория в активированном окружении:
 
 ```sh
-python service/app.py -m models:/m-42e6f1a0a8a64bc881607a60c79fa75c -p 5002
+python entrypoint.py -m models:/m-42e6f1a0a8a64bc881607a60c79fa75c -p 5002
 ```
 
 Это ID локально сохранённого Ridge с числовой комнатностью. Для другого эксперимента нужно указать его MLflow model URI. Загрузчик читает ту же базу .mlflow/mlflow.db и локальные артефакты; работающий MLflow UI для предсказания не требуется.
@@ -266,9 +266,9 @@ python service/app.py -m models:/m-42e6f1a0a8a64bc881607a60c79fa75c -p 5002
 
 ```sh
 python -m pip install -r requirements-dev.txt
-ruff check train.py evaluate.py service scripts tests
-ruff format --check train.py evaluate.py service scripts tests
-ty check train.py evaluate.py service scripts tests
+ruff check entrypoint.py train.py evaluate.py service scripts tests
+ruff format --check entrypoint.py train.py evaluate.py service scripts tests
+ty check entrypoint.py train.py evaluate.py service scripts tests
 ```
 
 Правила Ruff записаны в ruff.toml: импорты, базовые ошибки, современный синтаксис Python 3.11 и аннотации функций. Совместимость типов отдельно проверяет ty.
@@ -297,6 +297,8 @@ python -m scripts.ask_rag --think 'Ищу трёхкомнатную кварт�
 Переключатель Reasoning передаёт `think: true` в `POST /api/chat`. С заголовком `Accept: application/x-ndjson` API отправляет состояния действий (`action`), их результаты (`action_content`), фрагменты рассуждения (`action_delta`) и финального текста (`answer`). События одного действия объединены по `action_id`, а заголовок приходит в `label`. Карточки и отметка о лимите токенов приходят в событии `done`. Для остальных клиентов доступен прежний JSON-ответ.
 
 Текст ответа и рассуждения отображается через локальный `markdown-it` 15.0.3. Сырой HTML, изображения и ссылки из Markdown отключены. Ссылки на объявления берутся из карточек.
+
+Чат передаёт предыдущие реплики как `history: [{"user": "…", "assistant": "…"}]`. В `user` сохраняется вопрос и тот контекст объявлений, который модель получила на этом шаге. В `assistant` передаётся только финальный текст. История хранится во вкладке, а прежние объявления не загружаются заново. Поиск по текущей реплике пока запускается на каждом шаге.
 
 Тот же поиск доступен через `POST /api/chat`. Запрос с Bearer-токеном принимает JSON `{"question": "Ищу квартиру рядом с метро"}`. Ответ содержит текст `answer` и список `listings`. В карточках видны адрес, цена, цена за м², площадь, комнаты, этаж, метро и время до него, если эти данные есть. Фото и ссылка берутся из исходного объявления. Чтобы получить фото при использовании старого индекса, пересоберите корпус и индекс. Пустой или слишком длинный вопрос возвращает `400`, недоступность поиска или Ollama – `503`.
 
