@@ -34,8 +34,38 @@
     min-height: 8rem;
     padding: 3px 4px 16px;
     overflow: auto;
+    outline: none;
     overscroll-behavior: contain;
     contain: size;
+}
+
+.chat-log:has(> .chat-empty:only-child) {
+    padding-block: 4px;
+}
+
+.chat-empty {
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+    margin: auto;
+    padding: 12px;
+    text-align: center;
+}
+
+.chat-empty:not(:only-child) {
+    display: none;
+}
+
+.chat-empty h2 {
+    margin: 0;
+    font-size: 1.125rem;
+    font-weight: 650;
+}
+
+.chat-empty p {
+    margin: 0;
+    color: var(--ui-muted);
+    font-size: 0.875rem;
 }
 
 .chat-message {
@@ -131,19 +161,49 @@
     transition: transform 160ms ease;
 }
 
+.chat-action summary[aria-disabled='true'] {
+    cursor: default;
+}
+
+.chat-action summary[aria-disabled='true']::before {
+    visibility: hidden;
+}
+
 .chat-action[open] summary::before {
     transform: rotate(45deg);
+}
+
+.chat-action summary:not([aria-disabled='true']):hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+@supports (background-clip: text) {
+    @media (prefers-reduced-motion: no-preference) {
+        .chat-action[data-status='running'] .chat-action-title {
+            background-image: linear-gradient(
+                105deg,
+                var(--ui-muted) 40%,
+                color-mix(in srgb, var(--ui-muted) 45%, var(--ui-background)) 50%,
+                var(--ui-muted) 60%
+            );
+            background-size: 250% 100%;
+            background-clip: text;
+            color: transparent;
+            animation: chat-action-shimmer 1.65s linear infinite;
+        }
+    }
+}
+
+@keyframes chat-action-shimmer {
+    from { background-position: 100% 0; }
+    to { background-position: 0 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
     .chat-action summary::before {
         transition: none;
     }
-}
-
-.chat-action summary:hover {
-    text-decoration: underline;
-    text-underline-offset: 3px;
 }
 
 .chat-action-content {
@@ -248,6 +308,12 @@ a.listing-card:hover {
     align-items: center;
     gap: 8px;
     padding: 4px 4px 4px 12px;
+    border-radius: 999px;
+    background: var(--ui-soft);
+}
+
+.chat-composer > :where(.chip) {
+    --view-background: var(--ui-surface);
 }
 
 .chat-composer > input {

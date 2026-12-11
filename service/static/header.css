@@ -29,6 +29,14 @@
     gap: 8px;
 }
 
+.site-nav-divider {
+    flex: none;
+    align-self: center;
+    width: 1px;
+    height: 24px;
+    background: color-mix(in srgb, var(--ui-border) 80%, var(--ui-muted));
+}
+
 .site-nav a {
     padding: 10px 16px;
     border-radius: var(--ui-radius);

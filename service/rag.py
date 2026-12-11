@@ -160,7 +160,7 @@ def build_chat_messages(
 
 
 def generation_options(think: bool) -> Options:
-    return Options(temperature=0, num_ctx=8192, num_predict=3072 if think else 400)
+    return Options(temperature=0, num_ctx=8192, num_predict=4096 if think else 1024)
 
 
 def generate_replies(
@@ -264,9 +264,21 @@ def stream_answer(
     question = validate_question(question)
     if not settings.llm_model:
         raise ValueError("Укажите OLLAMA_LLM_MODEL в .env")
+    yield {
+        "type": "action",
+        "action_id": "intent",
+        "status": "running",
+        "label": "Анализирую",
+    }
     intent = choose_intent(
         question, history, url=settings.url, model=settings.llm_model
     )
+    yield {
+        "type": "action",
+        "action_id": "intent",
+        "status": "done",
+        "label": "Анализирую",
+    }
     query = intent["query"]
     documents: list[Document] = []
     if query is not None:
@@ -274,7 +286,7 @@ def stream_answer(
             "type": "action",
             "action_id": "rag",
             "status": "running",
-            "label": "Ищем объявления",
+            "label": "Поиск объявлений",
         }
         documents = retrieve_listings(query, settings)
         yield {
@@ -304,14 +316,14 @@ def stream_answer(
     messages = build_chat_messages(
         question, documents, think=think, history=history, intent=intent["action"]
     )
-    reasoning_active = think
-    if reasoning_active:
-        yield {
-            "type": "action",
-            "action_id": "reasoning",
-            "status": "running",
-            "label": "Думаю",
-        }
+    generation_action = "reasoning" if think else "reply"
+    waiting_for_answer = True
+    yield {
+        "type": "action",
+        "action_id": generation_action,
+        "status": "running",
+        "label": "Думаю" if think else "Отвечаю…",
+    }
     client = Client(host=settings.url, timeout=120)
     try:
         for chunk in client.chat(
@@ -330,14 +342,14 @@ def stream_answer(
                     "action_id": "reasoning",
                     "text": chunk.message.thinking,
                 }
-            if reasoning_active and (chunk.message.content or chunk.done):
+            if waiting_for_answer and (chunk.message.content or chunk.done):
                 yield {
                     "type": "action",
-                    "action_id": "reasoning",
+                    "action_id": generation_action,
                     "status": "done",
-                    "label": "Размышление",
+                    "label": "Размышление" if think else "Отвечаю…",
                 }
-                reasoning_active = False
+                waiting_for_answer = False
             if chunk.message.content:
                 yield {"type": "answer", "text": chunk.message.content}
             if chunk.done:

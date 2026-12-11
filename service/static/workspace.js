@@ -13,6 +13,7 @@ const chatInput = chatForm.elements.namedItem('question');
 const chatThink = chatForm.elements.namedItem('think');
 const chatButton = chatForm.querySelector('button');
 const chatLog = document.getElementById('chat-log');
+const chatEmpty = document.getElementById('chat-empty');
 const chatClear = document.getElementById('chat-clear');
 let chatRequest = null;
 const markdown = window.markdownit?.({html: false, linkify: false})
@@ -237,24 +238,42 @@ function showAction(container, {id, label, status, text}) {
         panel = document.createElement('details');
         panel.className = 'chat-action';
         panel.dataset.action = id;
-        panel.open = id === 'reasoning' && status === 'running';
         const summary = document.createElement('summary');
+        const title = document.createElement('span');
+        title.className = 'chat-action-title';
+        summary.append(title);
         const content = document.createElement(id === 'reasoning' ? 'div' : 'pre');
         content.tabIndex = 0;
+        content.hidden = true;
         content.className = 'chat-action-content';
         if (id === 'reasoning') content.classList.add('chat-markdown');
+        summary.addEventListener('click', event => {
+            if (content.hidden) event.preventDefault();
+        });
         panel.append(summary, content);
         container.append(panel);
     }
-    const heading = label || (Object.hasOwn(savedActionLabels, id) ? savedActionLabels[id] : id);
-    panel.firstElementChild.textContent = status === 'running' ? `${heading}…` : heading;
-    if (status === 'error') panel.firstElementChild.textContent += ' · прервано';
+    const heading = id === 'rag' ? savedActionLabels.rag : (label || savedActionLabels[id] || id);
+    const summary = panel.firstElementChild;
+    const title = summary.firstElementChild;
+    title.textContent = heading;
+    if (id === 'reasoning' && status === 'running') title.textContent += '…';
+    if (status === 'error') title.textContent += ' · прервано';
+
     const content = panel.lastElementChild;
+    const hasContent = Boolean(text?.trim());
+    const firstContent = hasContent && content.hidden;
+    panel.dataset.status = status;
+    summary.setAttribute('aria-disabled', String(!hasContent));
+    content.hidden = !hasContent;
+    if (!hasContent) return;
+
     const follow = content.scrollHeight - content.clientHeight - content.scrollTop < 8;
-    if (id === 'reasoning' && text) {
+    if (id === 'reasoning') {
         renderMarkdown(content, text);
+        if (firstContent && status === 'running') panel.open = true;
     } else {
-        content.textContent = text || (status === 'running' ? 'Ожидаем данные…' : 'Нет данных.');
+        content.textContent = text;
     }
     if (panel.open && follow) content.scrollTop = content.scrollHeight;
 }
@@ -287,7 +306,7 @@ chatClear.addEventListener('click', () => {
     chatRequest = null;
     chatHistory.length = 0;
     sessionStorage.removeItem(CHAT_HISTORY_KEY);
-    chatLog.replaceChildren();
+    chatLog.replaceChildren(chatEmpty);
     chatInput.value = '';
     chatButton.disabled = false;
     chatClear.disabled = true;
@@ -308,12 +327,29 @@ chatForm.addEventListener('submit', async (event) => {
     reply.hidden = true;
     const container = addActions(reply);
     const actions = new Map();
+    const pendingAction = document.createElement('div');
+    pendingAction.className = 'chat-action';
+    pendingAction.dataset.status = 'running';
+    pendingAction.setAttribute('role', 'status');
+    const pendingTitle = document.createElement('span');
+    pendingTitle.className = 'chat-action-title';
+    pendingTitle.textContent = 'Анализирую';
+    pendingAction.append(pendingTitle);
+    container.append(pendingAction);
+    chatLog.scrollTop = chatLog.scrollHeight;
     let partial = '';
     try {
         const {listings, truncated, user_context: userContext} = await streamChat(question, chatThink.checked, request.signal, (event) => {
             if (chatRequest !== request) return;
             const follow = chatLog.scrollHeight - chatLog.clientHeight - chatLog.scrollTop < 32;
-            if (event.type === 'answer') {
+            const isTemporaryAction = event.type === 'action' && (event.action_id === 'intent' || event.action_id === 'reply');
+            if (!isTemporaryAction || event.status !== 'running') pendingAction.remove();
+            if (isTemporaryAction) {
+                if (event.status === 'running') {
+                    pendingTitle.textContent = event.label;
+                    if (!pendingAction.isConnected) container.append(pendingAction);
+                }
+            } else if (event.type === 'answer') {
                 if (!partial) container.querySelector('[data-action="reasoning"]')?.removeAttribute('open');
                 partial += event.text;
                 reply.hidden = false;
@@ -360,6 +396,7 @@ chatForm.addEventListener('submit', async (event) => {
         reply.classList.add('chat-message--error');
         if (!chatInput.value) chatInput.value = question;
     } finally {
+        pendingAction.remove();
         if (chatRequest === request) {
             chatRequest = null;
             chatButton.disabled = false;
