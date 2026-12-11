@@ -2,6 +2,7 @@
 {% block title %}Оценка квартиры{% endblock %}
 {% block head %}
     <link rel="stylesheet" href="{{ url_for('static', filename='workspace.css') }}">
+    <script src="{{ url_for('static', filename='vendor/markdown-it/markdown-it.min.js') }}" defer></script>
     <script src="{{ url_for('static', filename='workspace.js') }}" defer></script>
 {% endblock %}
 {% block main_class %}workspace{% endblock %}
@@ -9,16 +10,27 @@
         <section class="ui-panel chat-panel" aria-labelledby="chat-heading">
             <header class="chat-header">
                 <h1 class="ui-heading" id="chat-heading">Подбор квартир</h1>
-                <button class="ui-button ui-button--quiet ui-button--icon" id="chat-clear" type="button"
+                <button class="ui-button ui-button--icon view--quiet" id="chat-clear" type="button"
                     aria-label="Очистить чат" aria-controls="chat-log" title="Очистить чат" disabled>
                     {% include 'icons/trash.svg' %}
                 </button>
             </header>
-            <div class="chat-log ui-focus" id="chat-log" role="log" aria-label="Переписка" tabindex="0"></div>
+            <div class="chat-log" id="chat-log" role="log" aria-label="Переписка" tabindex="-1">
+                <div class="chat-empty" id="chat-empty">
+                    <img src="{{ url_for('static', filename='skyscraper-town.svg') }}" width="160" height="160" alt="">
+                    <h2>Что для вас важно в квартире?</h2>
+                    <p>Например, тихий двор и метро в пешей доступности.</p>
+                </div>
+            </div>
             <form id="chat-form" class="ui-field chat-composer">
-                <input name="question" type="text" placeholder="Опишите, какую квартиру ищете"
-                    aria-label="Вопрос об объявлениях" autocomplete="off" required>
-                <button class="ui-button ui-button--icon" type="submit" aria-label="Отправить вопрос">↑</button>
+                <textarea name="question" rows="1" placeholder="Опишите, какую квартиру ищете"
+                    aria-label="Вопрос об объявлениях" autocomplete="off" autofocus required></textarea>
+                <label class="chip chip--s chip--round">
+                    <input type="checkbox" name="think">
+                    Reasoning
+                </label>
+                <button class="ui-button ui-button--s ui-button--icon ui-button--round" type="submit"
+                    aria-label="Отправить вопрос">↑</button>
             </form>
         </section>
 

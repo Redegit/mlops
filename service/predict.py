@@ -13,10 +13,7 @@ import pandas as pd
 from mlflow import MlflowClient
 from numpy.typing import NDArray
 
-try:
-    from .features import RoomsEncoding
-except ImportError:
-    from features import RoomsEncoding
+from .features import RoomsEncoding
 
 TRACKING_URI = "sqlite:///" + str(Path(".mlflow/mlflow.db").resolve())
 EXPERIMENT_NAME = "domclick_price"

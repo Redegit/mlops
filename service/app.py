@@ -1,28 +1,16 @@
-import argparse
 from logging.config import dictConfig
 
 from flask import Flask
 from flask_cors import CORS
 
-try:
-    from .api.chat import ChatAPI
-    from .api.dashboard import MonitoringAPI
-    from .api.pages import PagesAPI
-    from .api.predictions import PredictionsAPI
-    from .api.routing import create_token_auth
-    from .config import load_app_settings
-    from .monitoring import setup_monitoring
-    from .predict import load_predictor
-except ImportError:
-    from api.chat import ChatAPI
-    from api.dashboard import MonitoringAPI
-    from api.pages import PagesAPI
-    from api.predictions import PredictionsAPI
-    from api.routing import create_token_auth
-    from config import load_app_settings
-    from monitoring import setup_monitoring
-    from predict import load_predictor
-
+from .api.chat import ChatAPI
+from .api.dashboard import MonitoringAPI
+from .api.pages import PagesAPI
+from .api.predictions import PredictionsAPI
+from .api.routing import create_token_auth
+from .config import AppSettings, load_app_settings
+from .monitoring import setup_monitoring
+from .predict import load_predictor
 
 dictConfig(
     {
@@ -48,42 +36,20 @@ dictConfig(
     }
 )
 
-app = Flask(__name__)
-settings = load_app_settings()
-CORS(app, resources={r"/api/*": {"origins": settings.origin}})
 
-auth = create_token_auth(settings.token)
-app.register_blueprint(PagesAPI(auth).blueprint)
-app.register_blueprint(ChatAPI(auth, settings.ollama).blueprint)
-app.register_blueprint(PredictionsAPI(auth).blueprint)
-app.register_blueprint(MonitoringAPI(auth).blueprint)
+def create_app(settings: AppSettings | None = None) -> Flask:
+    settings = settings or load_app_settings()
+    app = Flask(__name__)
+    CORS(app, resources={r"/api/*": {"origins": settings.origin}})
 
-setup_monitoring()
+    auth = create_token_auth(settings.token)
+    app.register_blueprint(PagesAPI(auth).blueprint)
+    app.register_blueprint(ChatAPI(auth, settings.ollama).blueprint)
+    app.register_blueprint(PredictionsAPI(auth).blueprint)
+    app.register_blueprint(MonitoringAPI(auth).blueprint)
 
-
-def main() -> None:
-    parser = argparse.ArgumentParser()
-    parser.add_argument(
-        "-m",
-        "--model",
-        help="baseline, lin_reg, champion, путь к .pkl или MLflow URI models:/...",
-        default=settings.model_name,
-    )
-    parser.add_argument(
-        "-p",
-        "--port",
-        help="Порт для запуска сервера",
-        default=5000,
-    )
-    args = parser.parse_args()
-
-    predictor = load_predictor(args.model)
+    setup_monitoring()
+    predictor = load_predictor(settings.model_name)
     app.config["predict"] = predictor
-    app.logger.info("Use model: %s; URI: %s", args.model, predictor.model_uri)
-    app.run(debug=True, port=int(args.port), host="0.0.0.0")
-
-
-if __name__ == "__main__":
-    main()
-else:
-    app.config["predict"] = load_predictor(settings.model_name)
+    app.logger.info("Use model: %s; URI: %s", settings.model_name, predictor.model_uri)
+    return app

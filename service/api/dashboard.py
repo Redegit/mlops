@@ -3,12 +3,8 @@ from typing import TypedDict
 from flask import render_template, request
 from flask_httpauth import HTTPTokenAuth
 
+from ..monitoring import PredictionRecord, get_recent_predictions
 from .routing import ApiResponse, Route, build_blueprint
-
-try:
-    from ..monitoring import PredictionRecord, get_recent_predictions
-except ImportError:
-    from monitoring import PredictionRecord, get_recent_predictions
 
 
 class HistoryResponse(TypedDict):
