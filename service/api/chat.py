@@ -10,7 +10,7 @@ from .assistant_stream import assistant_stream_response, wants_assistant_stream
 from .routing import ApiResponse, Route, build_blueprint
 
 STREAM_ERRORS = (HTTPError, OSError, ResponseError, RuntimeError, ValueError)
-CHAT_UNAVAILABLE = "Поиск объявлений сейчас недоступен"
+CHAT_UNAVAILABLE = "Ассистент сейчас недоступен"
 
 
 class ChatAPI:
@@ -49,7 +49,7 @@ class ChatAPI:
             return answer_question(question, self.ollama, think=think, history=history)
         except STREAM_ERRORS as error:
             current_app.logger.warning(
-                "Listing search unavailable: %s", type(error).__name__
+                "Assistant unavailable: %s", type(error).__name__
             )
             return {
                 "status": "error",
