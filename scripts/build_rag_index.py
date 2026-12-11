@@ -22,6 +22,7 @@ from service.config import (
 RAW_DIR = Path("data/raw")
 LISTINGS = Path("data/processed/listings.csv")
 CORPUS = RAG_DIR / "corpus.jsonl"
+PHOTO_COLUMN = "picture-image-7d4-7-1-3 src"
 CONTACT = re.compile(
     r"https?://\S+|www\.\S+|[\w.+-]+@[\w.-]+\.[a-zа-я]{2,}"
     r"|(?<!\w)(?:\+7|8)[\s()-]*\d{3}(?:[\s()-]*\d){7}(?!\d)",
@@ -42,6 +43,8 @@ def listing_document(listing: dict[str, str], raw: dict[str, str]) -> Document |
 
     url = listing["source_url"]
     parsed_url = urlsplit(url)
+    photo_url = normalize(raw.get(PHOTO_COLUMN))
+    parsed_photo = urlsplit(photo_url)
     station = normalize(raw.get("sgzUn"))
     minutes = re.fullmatch(r"~?\s*(\d+)\s*мин\.?", normalize(raw.get("si5bH")))
     area = float(listing["area"])
@@ -51,10 +54,15 @@ def listing_document(listing: dict[str, str], raw: dict[str, str]) -> Document |
         "address": listing["address"],
         "rooms": int(listing["rooms"]),
         "area": area,
+        "floor": int(listing["floor"]),
+        "total_floors": int(listing["total_floors"]),
         "price": price,
         "price_per_m2": round(price / area, 2),
         "metro": station or None,
         "metro_minutes": int(minutes[1]) if station and minutes else None,
+        "photo_url": photo_url
+        if parsed_photo.scheme == "https" and parsed_photo.netloc == "img.dmclk.ru"
+        else None,
         "source_url": url
         if parsed_url.scheme == "https" and parsed_url.netloc == "domclick.ru"
         else None,

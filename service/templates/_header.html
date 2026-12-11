@@ -1,5 +1,5 @@
 <header class="site-header">
-    <div class="header-inner">
+    <div class="header-inner ui-container">
         <a class="site-brand" href="{{ url_for('pages.index') }}">Оценка квартиры</a>
         <nav class="site-nav" aria-label="Основная навигация">
             <a href="{{ url_for('pages.index') }}" {% if request.endpoint == 'pages.index' %}aria-current="page"{% endif %}>Прогноз</a>

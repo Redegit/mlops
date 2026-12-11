@@ -1,19 +1,11 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Оценка квартиры</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='ui.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='header.css') }}">
+{% extends 'app_base.html' %}
+{% block title %}Оценка квартиры{% endblock %}
+{% block head %}
     <link rel="stylesheet" href="{{ url_for('static', filename='workspace.css') }}">
-    <script src="{{ url_for('static', filename='auth.js') }}"></script>
-    <script>requireAuthorization();</script>
     <script src="{{ url_for('static', filename='workspace.js') }}" defer></script>
-</head>
-<body class="workspace-page">
-    {% include '_header.html' %}
-    <main class="workspace">
+{% endblock %}
+{% block main_class %}workspace{% endblock %}
+{% block content %}
         <section class="ui-panel chat-panel" aria-labelledby="chat-heading">
             <header class="chat-header">
                 <h1 class="ui-heading" id="chat-heading">Подбор квартир</h1>
@@ -56,6 +48,4 @@
                 <strong id="estimate-price"></strong>
             </output>
         </section>
-    </main>
-</body>
-</html>
+{% endblock %}

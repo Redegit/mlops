@@ -9,11 +9,34 @@
     --ui-border: #dce3ec;
     --ui-soft: #edf1f7;
     --ui-error: #a11;
+    --ui-success: #176b38;
     --ui-radius: 6px;
     --ui-radius-panel: 10px;
     --ui-content-width: 1200px;
     --ui-gutter: clamp(16px, 3vw, 24px);
     --ui-font: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.ui-shell {
+    scrollbar-gutter: stable both-edges;
+}
+
+.ui-page {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    min-height: 100svh;
+    margin: 0;
+    background: var(--ui-background);
+    color: var(--ui-text);
+    font: 1rem/1.5 var(--ui-font);
+}
+
+.ui-container {
+    box-sizing: border-box;
+    width: min(100%, var(--ui-content-width));
+    margin-inline: auto;
+    padding: var(--ui-gutter);
 }
 
 .ui-panel {
@@ -28,6 +51,11 @@
     margin: 0 0 16px;
     font-size: 1.125rem;
     font-weight: 650;
+}
+
+.ui-note {
+    color: var(--ui-muted);
+    font-size: 0.875rem;
 }
 
 .ui-stack {

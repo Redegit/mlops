@@ -6,6 +6,7 @@ const estimatePrice = document.getElementById('estimate-price');
 const rubles = new Intl.NumberFormat('ru-RU', {
     style: 'currency', currency: 'RUB', maximumFractionDigits: 0,
 });
+const squareMeters = new Intl.NumberFormat('ru-RU', {maximumFractionDigits: 2});
 
 const chatForm = document.getElementById('chat-form');
 const chatInput = chatForm.elements.namedItem('question');
@@ -69,28 +70,94 @@ function appendMessage(text, modifier = '') {
     return message;
 }
 
-function renderSources(listings) {
+function renderListingPhoto(photoUrl) {
+    const frame = document.createElement('div');
+    frame.className = 'listing-card-photo';
+    const placeholder = document.createElement('span');
+    placeholder.textContent = 'Нет фото';
+    frame.append(placeholder);
+
+    const url = URL.canParse(photoUrl) ? new URL(photoUrl) : null;
+    if (url?.protocol === 'https:' && url.hostname === 'img.dmclk.ru') {
+        const image = document.createElement('img');
+        image.alt = 'Фото из объявления';
+        image.loading = 'lazy';
+        image.referrerPolicy = 'no-referrer';
+        image.addEventListener('load', () => { placeholder.hidden = true; }, {once: true});
+        image.addEventListener('error', () => image.remove(), {once: true});
+        image.src = url.href;
+        frame.append(image);
+    }
+    return frame;
+}
+
+function renderListings(listings) {
     const sources = document.createElement('ol');
-    sources.className = 'chat-sources';
+    sources.className = 'listing-grid';
+    sources.setAttribute('role', 'list');
     sources.setAttribute('aria-label', 'Найденные объявления');
     for (const listing of listings) {
         const item = document.createElement('li');
-        const label = listing.address || 'Объявление';
         const url = URL.canParse(listing.source_url) ? new URL(listing.source_url) : null;
-        if (url?.protocol === 'https:' && url.hostname === 'domclick.ru') {
-            const link = document.createElement('a');
-            link.href = url.href;
-            link.textContent = label;
-            link.target = '_blank';
-            link.rel = 'noopener noreferrer';
-            item.append(link);
-        } else {
-            item.textContent = label;
+        const canOpen = url?.protocol === 'https:' && url.hostname === 'domclick.ru';
+        const card = document.createElement(canOpen ? 'a' : 'div');
+        card.className = 'ui-panel listing-card ui-focus';
+        if (canOpen) {
+            card.href = url.href;
+            card.target = '_blank';
+            card.rel = 'noopener noreferrer';
         }
-        const id = document.createElement('small');
-        id.className = 'chat-source-id';
-        id.textContent = ` (ID ${listing.listing_id})`;
-        item.append(id);
+
+        const body = document.createElement('div');
+        body.className = 'listing-card-body';
+
+        const title = listing.rooms === 0 ? 'Студия'
+            : Number.isInteger(listing.rooms) ? `${listing.rooms}-комнатная квартира` : 'Квартира';
+        const titleParts = [title];
+        if (Number.isFinite(listing.area)) titleParts.push(`${squareMeters.format(listing.area)} м²`);
+        if (Number.isInteger(listing.floor) && Number.isInteger(listing.total_floors)) {
+            titleParts.push(`${listing.floor}/${listing.total_floors} эт.`);
+        }
+        const titleElement = document.createElement('div');
+        titleElement.className = 'listing-card-title';
+        for (const part of titleParts) {
+            const span = document.createElement('span');
+            span.textContent = part;
+            titleElement.append(span);
+        }
+        body.append(titleElement);
+
+        if (listing.address) {
+            const address = document.createElement('p');
+            address.className = 'listing-card-address';
+            address.textContent = listing.address;
+            body.append(address);
+        }
+
+        if (listing.metro) {
+            const metro = document.createElement('p');
+            metro.className = 'listing-card-details listing-card-metro';
+            const time = Number.isInteger(listing.metro_minutes) ? ` · ${listing.metro_minutes} мин.` : '';
+            metro.textContent = `м. ${listing.metro}${time}`;
+            body.append(metro);
+        }
+
+        const cost = document.createElement('div');
+        cost.className = 'listing-card-cost';
+        if (Number.isFinite(listing.price)) {
+            const price = document.createElement('strong');
+            price.className = 'listing-card-price';
+            price.textContent = rubles.format(listing.price);
+            cost.append(price);
+        }
+        if (Number.isFinite(listing.price_per_m2)) {
+            const unitPrice = document.createElement('span');
+            unitPrice.className = 'listing-card-unit-price';
+            unitPrice.textContent = `${rubles.format(listing.price_per_m2)}/м²`;
+            cost.append(unitPrice);
+        }
+        card.append(renderListingPhoto(listing.photo_url), body, cost);
+        item.append(card);
         sources.append(item);
     }
     return sources;
@@ -109,7 +176,7 @@ const chatHistory = readChatHistory();
 
 function fillReply(reply, answer, listings) {
     reply.firstElementChild.textContent = answer;
-    if (listings.length) reply.append(renderSources(listings));
+    if (listings.length) reply.after(renderListings(listings));
 }
 
 for (const {question, answer, listings} of chatHistory) {

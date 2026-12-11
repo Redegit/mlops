@@ -31,6 +31,15 @@ class ListingSource(TypedDict):
     listing_id: str
     address: str
     source_url: str | None
+    price: int
+    price_per_m2: float | None
+    area: float
+    rooms: int
+    floor: int | None
+    total_floors: int | None
+    metro: str | None
+    metro_minutes: int | None
+    photo_url: str | None
 
 
 class ChatResult(TypedDict):
@@ -124,6 +133,15 @@ def answer_question(question: str, settings: OllamaSettings) -> ChatResult:
                 "listing_id": document.id,
                 "address": document.meta["address"],
                 "source_url": document.meta["source_url"],
+                "price": document.meta["price"],
+                "price_per_m2": document.meta.get("price_per_m2"),
+                "area": document.meta["area"],
+                "rooms": document.meta["rooms"],
+                "floor": document.meta.get("floor"),
+                "total_floors": document.meta.get("total_floors"),
+                "metro": document.meta.get("metro"),
+                "metro_minutes": document.meta.get("metro_minutes"),
+                "photo_url": document.meta.get("photo_url"),
             }
             for document in documents
         ],
