@@ -40,6 +40,22 @@
     background: #edf1f7;
 }
 
+.site-nav #logout {
+    width: auto;
+    margin: 0;
+    padding: 10px 12px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #334155;
+    font: inherit;
+    cursor: pointer;
+}
+
+.site-nav #logout:hover {
+    background: #edf1f7;
+}
+
 .site-nav a[aria-current="page"] {
     color: #075bd3;
     background: #e8f0fe;

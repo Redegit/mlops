@@ -11,7 +11,7 @@ from haystack_integrations.components.embedders.ollama import OllamaDocumentEmbe
 from haystack_integrations.document_stores.qdrant import QdrantDocumentStore
 
 from scripts.prepare_data import normalize
-from service.rag_config import (
+from service.config import (
     COLLECTION,
     INDEX_DIR,
     RAG_DIR,

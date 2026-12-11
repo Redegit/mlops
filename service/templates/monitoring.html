@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Мониторинг прогнозов</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='header.css') }}">
+    <script src="{{ url_for('static', filename='auth.js') }}"></script>
+    <script>requireAuthorization();</script>
     <style>
         body { font-family: Arial, sans-serif; margin: 0; color: #222; }
         main { max-width: 1200px; margin: 32px auto; padding: 0 24px; }
@@ -29,9 +31,6 @@
     <h1>Мониторинг прогнозов</h1>
     <p>Последние вызовы моделей из истории MLflow.</p>
     <form id="historyForm" class="controls">
-        <label>Токен приложения
-            <input id="token" type="password" autocomplete="off" required>
-        </label>
         <label>Последних записей
             <select id="limit">
                 <option>10</option>
@@ -44,7 +43,7 @@
         <button id="refresh" type="submit">Обновить</button>
     </form>
     <p class="hint">Время включает подготовку признаков и предсказание. Новая запись может появиться с небольшой задержкой.</p>
-    <p id="message" role="status">Введите токен и нажмите «Обновить».</p>
+    <p id="message" role="status">Нажмите «Обновить», чтобы загрузить историю.</p>
     <div class="table-container">
         <table>
             <thead><tr>
@@ -100,11 +99,9 @@
         refresh.disabled = true;
         message.textContent = 'Загрузка…';
         try {
-            const response = await fetch(`/api/predictions?limit=${document.getElementById('limit').value}`, {
-                headers: {Authorization: `Bearer ${document.getElementById('token').value}`}
-            });
+            const response = await apiFetch(`/api/predictions?limit=${document.getElementById('limit').value}`);
             if (!response.ok) {
-                throw new Error(response.status === 401 ? 'Неверный токен приложения.' : 'Не удалось прочитать историю MLflow.');
+                throw new Error('Не удалось прочитать историю MLflow.');
             }
             const data = await response.json();
             records.replaceChildren();

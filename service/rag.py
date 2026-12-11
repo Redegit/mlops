@@ -8,7 +8,12 @@ from haystack_integrations.components.generators.ollama import OllamaChatGenerat
 from haystack_integrations.components.retrievers.qdrant import QdrantEmbeddingRetriever
 from haystack_integrations.document_stores.qdrant import QdrantDocumentStore
 
-from service.rag_config import COLLECTION, INDEX_DIR, OllamaSettings
+try:
+    from .config import COLLECTION, INDEX_DIR, OllamaSettings
+except ImportError:
+    from config import COLLECTION, INDEX_DIR, OllamaSettings
+
+MAX_QUESTION_LENGTH = 1000
 
 SYSTEM_PROMPT = (
     "Ты помогаешь выбрать квартиру на продажу. Ответь по-русски, одним коротким "
@@ -100,6 +105,10 @@ def answer_question(question: str, settings: OllamaSettings) -> ChatResult:
     question = question.strip()
     if not question:
         raise ValueError("Введите вопрос об объявлениях")
+    if len(question) > MAX_QUESTION_LENGTH:
+        raise ValueError(
+            f"Вопрос должен быть не длиннее {MAX_QUESTION_LENGTH} символов"
+        )
     if not settings.llm_model:
         raise ValueError("Укажите OLLAMA_LLM_MODEL в .env")
 

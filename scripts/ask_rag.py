@@ -3,8 +3,8 @@ import argparse
 from httpx import HTTPError
 from ollama import ResponseError
 
+from service.config import load_ollama_settings
 from service.rag import answer_question
-from service.rag_config import load_ollama_settings
 
 
 def main() -> None:
