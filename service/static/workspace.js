@@ -301,6 +301,48 @@ for (const {question, answer, listings, actions = []} of chatHistory) {
 }
 chatLog.scrollTop = chatLog.scrollHeight;
 
+function resizeChatInput() {
+    chatForm.classList.remove('chat-composer--expanded');
+    chatInput.style.height = '0px';
+    const lineHeight = chatInput.clientHeight;
+    if (chatInput.scrollHeight <= lineHeight) {
+        chatInput.style.height = '';
+        return;
+    }
+
+    chatForm.classList.add('chat-composer--expanded');
+    chatInput.style.height = `${Math.max(chatInput.scrollHeight, lineHeight * 2)}px`;
+}
+
+chatInput.addEventListener('input', resizeChatInput);
+chatInput.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
+    event.preventDefault();
+    if (!chatButton.disabled) chatForm.requestSubmit();
+});
+
+chatInput.addEventListener('wheel', (event) => {
+    if (!event.cancelable || event.ctrlKey || event.shiftKey || !event.deltaY) return;
+    if (document.activeElement !== chatInput || chatInput.scrollHeight <= chatInput.clientHeight) return;
+
+    let delta = event.deltaY;
+    if (event.deltaMode === WheelEvent.DOM_DELTA_LINE) {
+        delta *= parseFloat(getComputedStyle(chatInput).lineHeight);
+    } else if (event.deltaMode === WheelEvent.DOM_DELTA_PAGE) {
+        delta *= chatInput.clientHeight;
+    }
+    const previous = chatInput.scrollTop;
+    chatInput.scrollTop += delta;
+    if (chatInput.scrollTop !== previous) event.preventDefault();
+}, {passive: false});
+
+let composerWidth;
+new ResizeObserver(([entry]) => {
+    if (entry.contentRect.width === composerWidth) return;
+    composerWidth = entry.contentRect.width;
+    resizeChatInput();
+}).observe(chatForm);
+
 chatClear.addEventListener('click', () => {
     chatRequest?.abort();
     chatRequest = null;
@@ -308,6 +350,7 @@ chatClear.addEventListener('click', () => {
     sessionStorage.removeItem(CHAT_HISTORY_KEY);
     chatLog.replaceChildren(chatEmpty);
     chatInput.value = '';
+    resizeChatInput();
     chatButton.disabled = false;
     chatClear.disabled = true;
     chatInput.focus();
@@ -322,6 +365,7 @@ chatForm.addEventListener('submit', async (event) => {
     chatRequest = request;
     chatButton.disabled = true;
     chatInput.value = '';
+    resizeChatInput();
     appendMessage(question, 'chat-message--question');
     const reply = appendMessage('');
     reply.hidden = true;
@@ -394,7 +438,10 @@ chatForm.addEventListener('submit', async (event) => {
         message.textContent = error.message;
         reply.firstElementChild.append(message);
         reply.classList.add('chat-message--error');
-        if (!chatInput.value) chatInput.value = question;
+        if (!chatInput.value) {
+            chatInput.value = question;
+            resizeChatInput();
+        }
     } finally {
         pendingAction.remove();
         if (chatRequest === request) {

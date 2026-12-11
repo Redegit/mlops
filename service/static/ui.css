@@ -122,7 +122,7 @@
 }
 
 .ui-field:focus,
-.ui-field:has(> input[type='text']:focus) {
+.ui-field:has(> :is(input[type='text'], textarea):focus) {
     border-color: var(--ui-accent);
     outline: 2px solid var(--ui-accent-soft);
     outline-offset: 1px;
