@@ -4,6 +4,7 @@ from typing import Literal, TypedDict
 
 from ollama import Client, Message, Options
 
+from .assistant_events import AssistantTrace
 from .assistant_history import HistoryTurn
 
 Intent = Literal["advice", "follow_up", "search"]
@@ -41,7 +42,12 @@ INTENT_PROMPT = (
 
 
 def choose_intent(
-    question: str, history: Sequence[HistoryTurn], *, url: str, model: str
+    question: str,
+    history: Sequence[HistoryTurn],
+    *,
+    url: str,
+    model: str,
+    trace: AssistantTrace | None = None,
 ) -> AssistantIntent:
     messages = [Message(role="system", content=INTENT_PROMPT)]
     for turn in history:
@@ -52,6 +58,11 @@ def choose_intent(
             ]
         )
     messages.append(Message(role="user", content=question))
+    if trace is not None:
+        trace(
+            "Интент: сообщения для Ollama",
+            [message.model_dump(exclude_none=True) for message in messages],
+        )
 
     client = Client(host=url, timeout=120)
     try:
@@ -66,9 +77,13 @@ def choose_intent(
         client.close()
 
     result = json.loads(reply.message.content or "")
+    if trace is not None:
+        trace("Интент: ответ Ollama", result)
     if isinstance(result, dict) and result.keys() == {"action", "query"}:
         action, query = result["action"], result["query"]
-        if action in ("advice", "follow_up") and query is None:
+        if action in ("advice", "follow_up") and (
+            query is None or isinstance(query, str)
+        ):
             return {"action": action, "query": None}
         if action == "search" and isinstance(query, str) and query.strip():
             return {"action": "search", "query": query.strip()}

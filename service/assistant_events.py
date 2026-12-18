@@ -1,4 +1,7 @@
+from collections.abc import Callable
 from typing import Literal, TypedDict
+
+AssistantTrace = Callable[[str, object], None]
 
 
 class ActionEvent(TypedDict):

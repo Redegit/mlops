@@ -1,24 +1,80 @@
 import argparse
 import json
+import sys
 
 from httpx import HTTPError
 from ollama import ResponseError
 
-from service.config import load_ollama_settings
+from service.assistant_history import HistoryTurn, parse_history
+from service.config import OllamaSettings, load_ollama_settings
 from service.rag import (
     build_chat_messages,
     generate_replies,
     retrieve_listings,
     retrieved_documents,
+    stream_answer,
     validate_question,
 )
+
+CHAT_ERRORS = (HTTPError, OSError, ResponseError, RuntimeError, ValueError)
+
+
+def print_trace(label: str, data: object) -> None:
+    print(f"\n{label}", flush=True)
+    print(json.dumps(data, ensure_ascii=False, indent=2), flush=True)
+
+
+def run_chat_turn(
+    question: str, settings: OllamaSettings, history: list[HistoryTurn], *, think: bool
+) -> None:
+    answer: list[str] = []
+    reasoning: list[str] = []
+    for event in stream_answer(
+        question,
+        settings,
+        think=think,
+        history=parse_history(history),
+        trace=print_trace,
+    ):
+        if event["type"] == "action_content":
+            print_trace("RAG: найденные документы", event["content"])
+        elif event["type"] == "action_delta":
+            reasoning.append(event["text"])
+        elif event["type"] == "answer":
+            answer.append(event["text"])
+        elif event["type"] == "done":
+            if reasoning:
+                print("\nРазмышление\n" + "".join(reasoning))
+            final_answer = "".join(answer)
+            print("\nОтвет\n" + final_answer)
+            if event["truncated"]:
+                print("\nГенерация остановилась на лимите токенов.")
+            history.append({"user": event["user_context"], "assistant": final_answer})
+
+
+def run_chat(settings: OllamaSettings, *, think: bool) -> None:
+    history: list[HistoryTurn] = []
+    print("Задавайте вопросы. Ctrl+D – выход.")
+    try:
+        while True:
+            question = input("\nВы > ").strip()
+            if question:
+                try:
+                    run_chat_turn(question, settings, history, think=think)
+                except CHAT_ERRORS as error:
+                    print(f"Ошибка: {error}", file=sys.stderr)
+    except (EOFError, KeyboardInterrupt):
+        print()
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(
         description="Отладочный вывод поиска и генерации RAG"
     )
-    parser.add_argument("question", help="Что вы ищете в квартире")
+    parser.add_argument("question", nargs="?", help="Что вы ищете в квартире")
+    parser.add_argument(
+        "--chat", action="store_true", help="Диалог с трассировкой маршрута"
+    )
     parser.add_argument(
         "--think",
         action=argparse.BooleanOptionalAction,
@@ -26,9 +82,17 @@ def main() -> None:
         help="Запросить reasoning у модели Ollama (по умолчанию выключено)",
     )
     args = parser.parse_args()
+    if args.chat and args.question is not None:
+        parser.error("В режиме --chat вводите вопросы после запуска")
+    if not args.chat and args.question is None:
+        parser.error("Укажите вопрос или --chat")
     try:
-        question = validate_question(args.question)
         settings = load_ollama_settings()
+        if args.chat:
+            run_chat(settings, think=args.think)
+            return
+
+        question = validate_question(args.question)
         documents = retrieve_listings(question, settings)
         print("RAG: найденные документы", flush=True)
         print(
@@ -59,7 +123,7 @@ def main() -> None:
                 [reply.to_dict() for reply in replies], ensure_ascii=False, indent=2
             )
         )
-    except (HTTPError, OSError, ResponseError, RuntimeError, ValueError) as error:
+    except CHAT_ERRORS as error:
         parser.exit(1, f"Ошибка: {error}\n")
 
 

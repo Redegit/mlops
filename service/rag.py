@@ -10,7 +10,7 @@ from haystack_integrations.components.retrievers.qdrant import QdrantEmbeddingRe
 from haystack_integrations.document_stores.qdrant import QdrantDocumentStore
 from ollama import Client, Options
 
-from .assistant_events import AssistantEvent
+from .assistant_events import AssistantEvent, AssistantTrace
 from .assistant_history import HistoryTurn
 from .assistant_intent import Intent, choose_intent
 from .config import COLLECTION, INDEX_DIR, OllamaSettings
@@ -260,6 +260,7 @@ def stream_answer(
     *,
     think: bool,
     history: Sequence[HistoryTurn] = (),
+    trace: AssistantTrace | None = None,
 ) -> Generator[AssistantEvent | ListingSearchDone, None, None]:
     question = validate_question(question)
     if not settings.llm_model:
@@ -271,7 +272,7 @@ def stream_answer(
         "label": "Анализирую",
     }
     intent = choose_intent(
-        question, history, url=settings.url, model=settings.llm_model
+        question, history, url=settings.url, model=settings.llm_model, trace=trace
     )
     yield {
         "type": "action",
@@ -280,6 +281,8 @@ def stream_answer(
         "label": "Анализирую",
     }
     query = intent["query"]
+    if trace is not None:
+        trace("Маршрут", {"action": intent["action"], "rag_query": query})
     documents: list[Document] = []
     if query is not None:
         yield {
@@ -316,6 +319,12 @@ def stream_answer(
     messages = build_chat_messages(
         question, documents, think=think, history=history, intent=intent["action"]
     )
+    ollama_messages = [
+        {"role": message.role.value, "content": message.text or ""}
+        for message in messages
+    ]
+    if trace is not None:
+        trace("Ответ: сообщения для Ollama", ollama_messages)
     generation_action = "reasoning" if think else "reply"
     waiting_for_answer = True
     yield {
@@ -328,10 +337,7 @@ def stream_answer(
     try:
         for chunk in client.chat(
             model=settings.llm_model,
-            messages=[
-                {"role": message.role.value, "content": message.text or ""}
-                for message in messages
-            ],
+            messages=ollama_messages,
             stream=True,
             think=think,
             options=generation_options(think),
